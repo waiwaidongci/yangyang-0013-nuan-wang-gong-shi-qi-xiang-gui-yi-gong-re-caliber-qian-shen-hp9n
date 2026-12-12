@@ -5,4 +5,8 @@
 .meter-scroll { overflow:auto; }
 .meter-flow :is(td,th) { white-space:nowrap; }
 .meter-desk form + form { margin-top:1rem; border-top:1px dashed var(--s-line); padding-top:1rem; }
+#meter-correction fieldset { border:1px solid var(--s-line); border-radius:.5rem; padding:.6rem; margin:.6rem 0; }
+#meter-correction legend { padding:0 .35rem; font-weight:600; }
+#meter-correction .hint { font-size:.82rem; opacity:.78; }
+#meter-correction input[readonly] { background:var(--s-line, #f1f1f1); }
 @media(max-width:750px) { .meter-desk { grid-template-columns:1fr; } }

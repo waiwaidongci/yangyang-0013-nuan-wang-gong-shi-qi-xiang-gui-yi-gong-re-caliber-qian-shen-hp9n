@@ -1,0 +1,45 @@
+CREATE TABLE IF NOT EXISTS meter_reading_corrections (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    meter_id bigint NOT NULL REFERENCES zone_meters(id),
+    first_day date NOT NULL,
+    second_day date NOT NULL,
+    idempotency_key text NOT NULL,
+    reason text NOT NULL,
+    status text NOT NULL DEFAULT 'posted' CHECK (status IN ('posted','rejected')),
+    -- 提交时客户端持有的日账版本，用于乐观并发检测
+    expected_first_revision integer NOT NULL CHECK (expected_first_revision > 0),
+    expected_second_revision integer NOT NULL CHECK (expected_second_revision > 0),
+    -- 勘误前的表底与日账版本（凭证留痕）
+    first_before_reading numeric(12,3) NOT NULL,
+    first_after_reading numeric(12,3) NOT NULL,
+    first_rollover boolean NOT NULL,
+    first_old_revision integer NOT NULL,
+    second_before_reading numeric(12,3) NOT NULL,
+    second_after_reading numeric(12,3) NOT NULL,
+    second_rollover boolean NOT NULL,
+    second_old_revision integer NOT NULL,
+    -- 勘误后的表底与新流水
+    corrected_first_before numeric(12,3) NOT NULL,
+    corrected_first_after numeric(12,3) NOT NULL,
+    corrected_first_rollover boolean NOT NULL,
+    corrected_second_before numeric(12,3) NOT NULL,
+    corrected_second_after numeric(12,3) NOT NULL,
+    corrected_second_rollover boolean NOT NULL,
+    first_new_journal_id bigint REFERENCES meter_journal(id),
+    second_new_journal_id bigint REFERENCES meter_journal(id),
+    first_new_revision integer,
+    second_new_revision integer,
+    first_new_mwh numeric(12,3),
+    second_new_mwh numeric(12,3),
+    rejection_reason text,
+    entered_by text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    posted_at timestamptz,
+    CHECK (second_day = first_day + 1),
+    CHECK (corrected_first_after = corrected_second_before),
+    CHECK ((status = 'posted') = (first_new_journal_id IS NOT NULL)),
+    CHECK ((status = 'posted') = (second_new_journal_id IS NOT NULL)),
+    UNIQUE (meter_id, idempotency_key)
+);
+CREATE INDEX IF NOT EXISTS meter_corrections_meter_day
+    ON meter_reading_corrections (meter_id, second_day DESC, id DESC);

@@ -127,6 +127,8 @@ def calc_for(cx, period_id, calculation_id):
 
 
 def freeze(cx, period_id, spec_id):
+    # 与累计表勘误共用账期级咨询锁：快照只取更正前或更正后的一整对日账
+    cx.execute("SELECT pg_advisory_xact_lock(4711023)")
     period = writable_period(cx, period_id)
     spec = cx.execute("SELECT * FROM normalization_specs WHERE id=%s AND period_id=%s",
                       (spec_id,period_id)).fetchone()

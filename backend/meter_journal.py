@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from fastapi import HTTPException
 from heat_book import add_entry,period_for,writable_period,zones_for
-from meter_units import counter_mwh
+from meter_units import MeterRuleError,counter_delta
 
 
 def meter_ledger(cx,period_id):
@@ -48,7 +48,10 @@ def record_meter(cx,period_id,meter_id,body,actor):
     succeeding=readings(cx,meter_id,day+timedelta(days=1))
     if (prior and first!=prior["after_reading"]) or (succeeding and last!=succeeding["before_reading"]):
         raise HTTPException(409,"昨日尾数或次日首数与本次表底不符，先核对衔接")
-    mwh=counter_mwh(meter["dial_limit"],meter["multiplier"],first,last,body["rollover"])
+    try:
+        mwh=counter_delta(meter["dial_limit"],meter["multiplier"],first,last,body["rollover"])
+    except MeterRuleError as exc:
+        raise HTTPException(409,str(exc)) from exc
     input_row=add_entry(cx,period_id,{"zone_id":meter["zone_id"],"day":day,"channel":"heat",
                         "amount":mwh,"source_ref":body["source_ref"]},actor,via_meter=True)
     earlier=readings(cx,meter_id,day)
